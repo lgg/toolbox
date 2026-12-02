@@ -1,7 +1,9 @@
+import {inspectWireGuard,redactWireGuard} from './wireguard.js';
 const decode64=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/');if(!/^[A-Za-z0-9+/]*={0,2}$/.test(t)||t.length%4===1)throw new Error('invalid');return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(t),c=>c.charCodeAt(0)))};
 const portOf=p=>{const n=Number(p);if(!/^\d+$/.test(String(p))||!Number.isInteger(n)||n<1||n>65535)throw new Error('invalid');return n};
 const hostOf=h=>{if(typeof h!=='string'||!h||/[\s/@?#%\\\u0000-\u001f\u007f]/.test(h))throw new Error('invalid');const candidate=h.includes(':')&&!h.startsWith('[')?'['+h+']':h;const u=new URL('https://'+candidate);if(u.username||u.password||u.port||u.pathname!=='/'||u.search||u.hash)throw new Error('invalid');return u.hostname};
 export function inspectVpn(input){
+ if(/^\s*(?:#.*\r?\n\s*)*\[interface\]/i.test(input))return inspectWireGuard(input);
  const raw=input.trim();if(/[\s\u0000-\u001f\u007f]/.test(raw))throw new Error('invalid');const scheme=raw.match(/^([a-z0-9]+):\/\//i)?.[1]?.toLowerCase();if(!['vless','vmess','ss','trojan','hy2','hysteria2'].includes(scheme))throw new Error('unsupported');
  if(scheme==='hy2'||scheme==='hysteria2'){
   const u=new URL(raw),q=u.searchParams;if(!['','/'].includes(u.pathname)||q.getAll('insecure').length>1||q.has('insecure')&&!['0','1'].includes(q.get('insecure')))throw new Error('invalid');
@@ -23,7 +25,7 @@ export function inspectVpn(input){
 }
 // Only display recognized non-secret protocol enums. Arbitrary user-supplied values
 // in fields such as type, security and cipher may themselves contain credentials.
-export function redactVpn(data){const {credential,parameters,plugin,path,label,transport,security,cipher,sni,...rest}=data;
+export function redactVpn(data){if(data.format==='conf')return redactWireGuard(data);const {credential,parameters,plugin,path,label,transport,security,cipher,sni,...rest}=data;
  const safe=(v,allowed)=>!v?'':allowed.includes(v)?v:'••••••';
  return {...rest,transport:safe(transport,['tcp','raw','ws','grpc','http','h2','httpupgrade','xhttp','kcp','quic','splithttp']),security:safe(security,['none','tls','reality','xtls']),cipher:safe(cipher,['auto','none','zero','aes-128-gcm','aes-256-gcm','chacha20-poly1305','chacha20-ietf-poly1305','2022-blake3-aes-128-gcm','2022-blake3-aes-256-gcm','2022-blake3-chacha20-poly1305']),sni:sni?'••••••':'',credential:credential?'••••••':'',path:path?'••••••':'',plugin:plugin?'••••••':'',label:label?'••••••':'',parameterCount:parameters?Object.keys(parameters).length:undefined};
 }

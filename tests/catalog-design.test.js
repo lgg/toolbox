@@ -13,3 +13,16 @@ for(const lang of ['en','ru'])test('catalog action buttons and safe links '+lang
 test('native and web navigation action links retain intentional new-tab behavior',()=>mock(()=>{const a=linkButton(node,{href:'geo:55,37',label:'Open',external:true,newTab:true});assert.equal(a.attrs.href,'geo:55,37');assert.equal(a.attrs.target,'_blank');assert.equal(a.attrs.rel,'noopener noreferrer')}));
 test('singleton filtered results use the same explicit tracks and narrow-screen width cap',async()=>{const css=await readFile(new URL('../assets/style.css',import.meta.url),'utf8');assert.match(css,/\.catalog-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);assert.match(css,/\.catalog-grid\{grid-template-columns:minmax\(0,380px\);justify-content:start\}/);assert.equal(directoryGroups('NFC').flatMap(g=>g.items).length,1)});
 test('header has an actual link to catalog and a local brand icon',async()=>{const html=await readFile(new URL('../index.html',import.meta.url),'utf8');assert.match(html,/<a id="catalog-back" class="catalog-back" href="\.\/"/);assert.match(html,/<span id="catalog-back-label">Catalog<\/span>/);assert.match(html,/<img src="\.\/assets\/icon.svg"/);const css=await readFile(new URL('../assets/style.css',import.meta.url),'utf8');assert.match(css,/body\[data-page=home\] #catalog-back\{display:none\}/)});
+
+test('card actions are centered and dark primary buttons retain readable contrast',async()=>{
+ const css=await readFile(new URL('../assets/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.card-links\{[^}]*justify-content:center/);
+ assert.match(css,/:root\{--hover:#edf0f5;--button-primary:#2459c4;--button-primary-text:#fff\}/);
+ const dark=css.match(/:root\[data-theme=dark\]\{--hover:[^}]+\}/)[0];
+ const get=key=>dark.match(new RegExp('--'+key+':#([a-f0-9]{6})'))[1];
+ const lum=hex=>hex.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+ const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ const bg=lum(get('button-primary')),fg=lum(get('button-primary-text')),hover=lum(get('button-primary-hover'));
+ assert.ok(bg<.1&&hover<.15,'dark controls must not use a bright fill');
+ assert.ok(contrast(bg,fg)>=4.5&&contrast(hover,fg)>=4.5);
+});

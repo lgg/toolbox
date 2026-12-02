@@ -17,4 +17,15 @@ export function decodeWsc(payload){
  return credentials.map(({value})=>{const fields=parse(value);const one=id=>{const a=fields.filter(x=>x.id===id);if(a.length>1)throw new Error('invalid');return a[0]?.value};const ssid=one(0x1045),auth=one(0x1003),cipher=one(0x100f);if(!ssid||ssid.length<1||ssid.length>32)throw new Error('invalid');const key=one(0x1027);return {ssid:dec.decode(ssid),authentication:flags(auth,names),encryption:flags(cipher,encryption),hasNetworkKey:!!key?.length}});
 }
 export function describeRecord(r){const type=dec.decode(r.type),p=r.payload;let value=toHex(p);if(r.tnf===1&&type==='U'){if(!p.length||p[0]>=prefixes.length)throw new Error('invalid');value=prefixes[p[0]]+dec.decode(p.slice(1))}else if(r.tnf===1&&type==='T'){if(!p.length||(p[0]&63)+1>p.length||p[0]&64)throw new Error('invalid');const lang=dec.decode(p.slice(1,1+(p[0]&63)));value={language:lang,text:(p[0]&128?new TextDecoder('utf-16',{fatal:true}):dec).decode(p.slice(1+(p[0]&63)))}}else if(type==='text/vcard')value=dec.decode(p);else if(r.tnf===2&&type==='application/vnd.wfa.wsc')value={format:'WSC',credentials:decodeWsc(p)};return {tnf:r.tnf,type,bytes:p.length,value}}
-export function webRecord(r){const t=dec.decode(r.type);if(r.tnf===1&&t==='U')return {recordType:'url',data:describeRecord(r).value};if(r.tnf===1&&t==='T'){const v=describeRecord(r).value;return {recordType:'text',lang:v.language,data:v.text}}if(r.tnf===2)return {recordType:'mime',mediaType:t,data:r.payload};throw new Error('unsupported')}
+export function webRecord(r){const t=dec.decode(r.type),id=r.id?.length?{id:dec.decode(r.id)}:{};if(r.tnf===1&&t==='U')return {recordType:'url',data:describeRecord(r).value,...id};if(r.tnf===1&&t==='T'){const v=describeRecord(r).value;return {recordType:'text',lang:v.language,data:v.text,...id}}if(r.tnf===2)return {recordType:'mime',mediaType:t,data:r.payload,...id};if(r.tnf===0)return {recordType:'empty'};throw new Error('unsupported')}
+// Web NFC exposes decoded record payloads, not the original wire encoding.
+// Rebuild only explicitly supported types; do not silently discard unknown records.
+export function fromWebRecord(r){
+ const data=r.data?new Uint8Array(r.data.buffer,r.data.byteOffset,r.data.byteLength):new Uint8Array(),id=bytes(r.id||'');let result;
+ if(r.recordType==='url')result=makeRecord('uri',dec.decode(data));
+ else if(r.recordType==='text'){const encoding=r.encoding||'utf-8';if(!['utf-8','utf-16','utf-16le','utf-16be'].includes(encoding.toLowerCase()))throw new Error('unsupported');result=makeRecord('text',new TextDecoder(encoding,{fatal:true}).decode(data),{lang:r.lang||'en'})}
+ else if(r.recordType==='mime'){if(!/^[\w.+-]+\/[\w.+-]+$/.test(r.mediaType||''))throw new Error('invalid');result={tnf:2,type:bytes(r.mediaType),payload:data.slice()}}
+ else if(r.recordType==='empty'){if(id.length||data.length)throw new Error('invalid');result={tnf:0,type:new Uint8Array(),payload:new Uint8Array()}}
+ else throw new Error('unsupported');
+ return {...result,id};
+}

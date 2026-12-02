@@ -1,0 +1,98 @@
+"""Opt-in local browser smoke test. Run only after npm run build.
+Requires Python playwright and a locally installed Chromium (or Playwright Chromium).
+Uses a loopback HTTP server, never real provider URLs or physical NFC hardware.
+"""
+from functools import partial
+from hashlib import sha256
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from tempfile import TemporaryDirectory
+import os
+import shutil
+
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+for file in ('sw.js', 'src/vendor/sha2.js', 'src/vendor/qr.js'):
+    if not (ROOT / 'dist' / file).is_file():
+        raise SystemExit('Run npm run build before browser testing.')
+
+with TemporaryDirectory() as tmp:
+    shutil.copytree(ROOT / 'dist', Path(tmp) / 'toolbox')
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=tmp))
+    Thread(target=server.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{server.server_port}/toolbox/'
+    try:
+        with sync_playwright() as pw:
+            options = {'headless': True}
+            if os.environ.get('TOOLBOX_CHROMIUM'):
+                options['executable_path'] = os.environ['TOOLBOX_CHROMIUM']
+            browser = pw.chromium.launch(**options)
+            context = browser.new_context(locale='en-US', color_scheme='light', viewport={'width': 390, 'height': 844})
+            page = context.new_page()
+            errors = []
+            unexpected = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            context.on('request', lambda request: unexpected.append(request.url) if not request.url.startswith(base) else None)
+            page.goto(base)
+            expect(page.locator('h1')).to_have_text('Your everyday toolbox')
+            expect(page.locator('.tool-card')).to_have_count(7)
+            page.get_by_role('searchbox').fill('NFC')
+            expect(page.locator('.tool-card')).to_have_count(1)
+            page.locator('#theme').click()
+            expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+            page.reload()
+            expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+            page.locator('#language').click()
+            expect(page.locator('html')).to_have_attribute('lang', 'ru')
+            page.locator('#language').click()
+            page.goto(base + 'display/')
+            expect(page.locator('#output')).to_contain_text('91.788')
+            page.locator('#w').fill('0')
+            page.get_by_role('button', name='Calculate', exact=True).click()
+            expect(page.locator('#status')).to_contain_text('Error')
+            page.goto(base + 'navigation/')
+            page.locator('#nav-input').fill('https://maps.app.goo.gl/example')
+            page.get_by_role('button', name='Parse', exact=True).click()
+            expect(page.locator('#destination')).to_have_value('')
+            page.locator('#nav-input').fill('55,37')
+            page.get_by_role('button', name='Parse', exact=True).click()
+            page.get_by_role('button', name='Confirm and generate links').click()
+            expect(page.locator('#links').get_by_text('OsmAnd', exact=True)).to_be_visible()
+            page.goto(base + 'vpn/')
+            page.locator('#config').fill('vless://synthetic@example.com:443?security=reality')
+            page.get_by_role('button', name='Inspect (redacted)').click()
+            expect(page.locator('#output')).not_to_contain_text('synthetic')
+            page.once('dialog', lambda dialog: dialog.accept())
+            page.get_by_role('button', name='Generate sensitive QR').click()
+            expect(page.locator('#qr img')).to_be_visible()
+            page.locator('#config').fill('')
+            expect(page.locator('#qr img')).to_have_count(0)
+            page.goto(base + 'nfc/')
+            page.locator('#kind').select_option('text')
+            page.locator('#ndef-value').fill('Local test')
+            page.get_by_role('button', name='Add record').click()
+            expect(page.locator('#output')).to_contain_text('Local test')
+            page.goto(base + 'hash/')
+            page.locator('#file').set_input_files({'name': 'sample.txt', 'mimeType': 'text/plain', 'buffer': b'abc'})
+            digest = sha256(b'abc').hexdigest()
+            page.locator('#expected').fill(digest + '  sample.txt')
+            page.get_by_role('button', name='Calculate', exact=True).click()
+            expect(page.locator('#output')).to_have_text(digest)
+            expect(page.locator('#status')).to_contain_text('Checksum matches')
+            page.evaluate('navigator.serviceWorker.ready')
+            page.reload()
+            page.wait_for_function('!!navigator.serviceWorker.controller')
+            context.set_offline(True)
+            page.goto(base + 'display/')
+            expect(page.locator('#output')).to_contain_text('91.788')
+            context.set_offline(False)
+            assert not errors, errors
+            assert not unexpected, unexpected
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            browser.close()
+            print('Browser smoke test passed (local network, mobile viewport, offline shell).')
+    finally:
+        server.shutdown()
+        server.server_close()

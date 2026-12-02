@@ -14,7 +14,7 @@ export function inspectVpn(input){
   if(url.password)credential+=':'+decodeURIComponent(url.password);
   const idx=credential.indexOf(':');if(idx<1||idx===credential.length-1)throw new Error('invalid');cipher=credential.slice(0,idx);credential=credential.slice(idx+1);
  }
- if(!credential)throw new Error('invalid');const q=new URL(raw).searchParams;
+ if(!credential||scheme!=='ss'&&url.password)throw new Error('invalid');const q=new URL(raw).searchParams;
  return {protocol:scheme==='ss'?'Shadowsocks':scheme.toUpperCase(),host:hostOf(url.hostname),port:portOf(url.port),credential,cipher,transport:q.get('type')||'tcp',security:q.get('security')||(scheme==='trojan'?'tls':'none'),sni:q.get('sni')||'',path:q.get('path')||'',plugin:q.get('plugin')||'',label:decodeURIComponent(raw.split('#').slice(1).join('#')),parameters:Object.fromEntries(q)};
 }
-export function redactVpn(data){const {credential,parameters,plugin,path,label,...rest}=data;return {...rest,credential:'••••••',path:path?'••••••':'',plugin:plugin?'••••••':'',label:label?'••••••':'',parameters:parameters?Object.fromEntries(Object.keys(parameters).map(k=>[k,'••••••'])):undefined};}
+export function redactVpn(data){const {credential,parameters,plugin,path,label,...rest}=data;return {...rest,credential:'••••••',path:path?'••••••':'',plugin:plugin?'••••••':'',label:label?'••••••':'',parameterCount:parameters?Object.keys(parameters).length:undefined};}

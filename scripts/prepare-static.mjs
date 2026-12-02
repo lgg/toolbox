@@ -7,14 +7,14 @@ export const pages=['navigation','vpn','nfc','display','hash'];
 export const publicFiles=[
  'index.html','manifest.webmanifest','assets/style.css','assets/icon.svg',
  'assets/flag-ru.svg','assets/flag-en.svg','assets/icon-192.png','assets/icon-512.png',
- 'src/app.js','src/messages.js','src/preferences.js','src/i18n.js','src/display.js',
+ 'src/app.js','src/catalog-ui.js','src/messages.js','src/preferences.js','src/i18n.js','src/display.js',
  'src/navigation.js','src/vpn.js','src/wireguard.js','src/ndef.js','src/nfc-session.js',
  'src/hash-core.js','src/hash-worker.js','src/vendor/sha256.js','src/vendor/sha512.js',
  'src/vendor/sha2.js','src/vendor/qr.js','src/vendor/qrcode.mjs',
  ...pages.map(p=>p+'/index.html')
 ];
 export const precacheFiles=['./',...publicFiles.map(p=>'./'+p),...pages.map(p=>'./'+p+'/')];
-export const renderPage=(template,page)=>template.replace('data-page="home"','data-page="'+page+'"').replaceAll('./assets/','../assets/').replaceAll('./src/','../src/').replace('./manifest.webmanifest','../manifest.webmanifest').replace('id="home" class="brand" href="./"','id="home" class="brand" href="../"');
+export const renderPage=(template,page)=>template.replace('data-page="home"','data-page="'+page+'"').replaceAll('./assets/','../assets/').replaceAll('./src/','../src/').replace('./manifest.webmanifest','../manifest.webmanifest').replace('id="home" class="brand" href="./"','id="home" class="brand" href="../"').replace('id="catalog-back" class="catalog-back" href="./"','id="catalog-back" class="catalog-back" href="../"');
 const blobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
 const rootDefault=fileURLToPath(new URL('../',import.meta.url));
 export async function syncStatic({root=rootDefault,check=false}={}){

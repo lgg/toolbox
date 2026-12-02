@@ -59,3 +59,7 @@ The original seven issues remain open for acceptance; the source implementation 
 4. Verify the live Pages URL before closing the original acceptance issues.
 
 The repository workflow still has only `workflow_dispatch` and has no publishing job, dependency installation or build step. The dependency-free lockfile is checked in; npm is not required by the website.
+
+## Catalog design refresh
+
+Card layout follows the Android Power User Toolkit reference: local distinct SVG icons, primary open and secondary GitHub link buttons, fixed two-column tracks above 540px, and a single capped 380px track on narrower screens. Singleton/filtered entries retain the same width as siblings. All five checked-in tool pages include a direct, localized catalog return link in the header; the homepage hides it. The new catalog module is included in the offline shell. Six new local design tests passed (263 checks with the previous local core suite); the expanded real-browser viewport and navigation checks still need execution. No manual validation workflow was requested.

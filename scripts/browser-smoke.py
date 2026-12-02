@@ -1,4 +1,4 @@
-"""Opt-in local browser smoke test. Run only after npm run build.
+"""Opt-in local browser smoke test against the checked-in site. No build.
 Requires Python playwright and a locally installed Chromium (or Playwright Chromium).
 Uses a loopback HTTP server, never real provider URLs or physical NFC hardware.
 """
@@ -15,11 +15,16 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 for file in ('sw.js', 'src/vendor/sha2.js', 'src/vendor/qr.js'):
-    if not (ROOT / 'dist' / file).is_file():
-        raise SystemExit('Run npm run build before browser testing.')
+    if not (ROOT / file).is_file():
+        raise SystemExit('Missing checked-in runtime file: ' + file + '.')
 
 with TemporaryDirectory() as tmp:
-    shutil.copytree(ROOT / 'dist', Path(tmp) / 'toolbox')
+    site = Path(tmp) / 'toolbox'
+    site.mkdir()
+    for folder in ('assets', 'src', 'navigation', 'vpn', 'nfc', 'display', 'hash'):
+        shutil.copytree(ROOT / folder, site / folder)
+    for file in ('index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll'):
+        shutil.copy2(ROOT / file, site / file)
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, directory=tmp))
     Thread(target=server.serve_forever, daemon=True).start()
     base = f'http://127.0.0.1:{server.server_port}/toolbox/'

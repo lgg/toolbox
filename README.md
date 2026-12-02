@@ -2,7 +2,7 @@
 
 > Local-first browser utilities · EN / RU · No accounts, uploads or analytics
 
-**Status: MVP source ready for acceptance testing; not yet published or fully browser/device verified.** Planned live URL: <https://lgg.github.io/toolbox/>. The project is source-available for non-commercial use; see [LICENSE](LICENSE).
+**Status: checked-in static MVP ready for branch publication and acceptance testing; not yet published or fully browser/device verified.** Planned live URL: <https://lgg.github.io/toolbox/>. The project is source-available for non-commercial use; see [LICENSE](LICENSE).
 
 | Tool | Purpose |
 |---|---|
@@ -13,23 +13,45 @@
 | File checksums | SHA-256/SHA-512 in a dedicated worker with chunking, cancellation and comparison (plain hex, GNU checksum-file lines and BSD digest lines). |
 | External tools | [Days of Your Life](https://lgg.github.io/days-of-your-life/) ([source](https://github.com/lgg/days-of-your-life)); [Plain Text to Bookmarks](https://lgg.github.io/plain-text-to-bookmarks/) ([source](https://github.com/lgg/plain-text-to-bookmarks)). |
 
-## Run locally
+## Publish without a build
 
-Requires Node.js 22+ and npm. No server-side processing. Install dependencies from npm during development; the resulting browser build contains local bundles only.
+The `master` branch is the actual deployable static website, not a source tree that needs bundling. All five tool pages, local QR and incremental SHA libraries, manifest, and versioned service worker are checked in. No npm installation, Node.js, CDN, backend, or project CI is required to publish or use it.
+
+1. Open [Settings → Pages](https://github.com/lgg/toolbox/settings/pages).
+2. Set **Source** to **Deploy from a branch**.
+3. Select **master** and **/ (root)**, then **Save**.
+4. After GitHub's built-in Pages deployment, open <https://lgg.github.io/toolbox/>.
+
+GitHub itself may run a managed Pages deployment; the repository's manual validation workflow is separate. Do not select GitHub Actions as the Pages source, and do not publish `dist/` or create a separate deployment branch.
+
+For any other static host, serve the repository's root site files over HTTPS, keeping the relative directory structure. Only `index.html`, the five utility directories, `assets/`, `src/`, `manifest.webmanifest`, and `sw.js` are needed at runtime.
+
+## Run locally (no build)
+
+Use any static HTTP server. For example, from the repository root:
 
 ```sh
-npm install --package-lock-only --ignore-scripts # first setup only; review/commit lockfile
-npm ci --ignore-scripts
-npm test
-npm run build
-node --test tests/dependencies.integration.mjs
-npm run check:links # optional network check of fixed public URLs
-npm run dev
+python -m http.server 4173 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:4173/toolbox/>. Deploy `dist/` to a static HTTPS host. For GitHub Pages select GitHub Actions as the publishing source and explicitly dispatch **Manual test and publish** with `publish=true`. Pushes and PRs do not trigger this workflow. No automatic CI is configured. The first manual validation run (`publish=false`) can generate a missing lockfile and return it as `dependency-lock-for-review`. Review and commit it before publication; the publish workflow rejects a missing lockfile. `npm ci` is used for installation. Manual validation also checks public directory links and, by default, runs the Chromium smoke suite.
+Open <http://127.0.0.1:4173/>. Alternatively, with Node.js 22+ installed, run `npm run dev` and open <http://127.0.0.1:4173/toolbox/>. No package installation is required. Do not open the HTML via `file://`; modules and service workers need HTTP(S). Localhost is a secure context; physical Web NFC still requires supported hardware and browser.
 
-For opt-in local Chromium smoke tests after a full build, install Python Playwright and its Chromium (`python -m pip install playwright`, `python -m playwright install chromium`), then run `python scripts/browser-smoke.py`. It exercises the real bundles, mobile viewport and offline reload without contacting map providers or physical NFC tags.
+## Maintenance and validation (optional)
+
+Node.js 22+ is only needed for development commands; the package and lockfile have no external npm dependencies.
+
+```sh
+npm run check:static  # verify committed pages and cache version, without rewriting
+npm test              # unit and actual vendored-library integration tests
+npm run check:links   # optional network check of fixed public URLs
+npm run sync:static   # only after modifying runtime files or the HTML template
+```
+
+Commit regenerated pages and `sw.js` together with runtime edits. The legacy `npm run build` alias merely refreshes these checked-in files; it is not a deployment step. Vendor source versions and MIT license notices are recorded in [src/vendor/README.md](src/vendor/README.md).
+
+The **Manual validation** workflow is triggered only by explicit dispatch, never by push or PR. It checks the static files, tests, and optionally links and real Chromium. It does not publish or build the site.
+
+For optional local Chromium smoke tests, install Python Playwright and its Chromium (`python -m pip install playwright`, `python -m playwright install chromium`), then run `python scripts/browser-smoke.py`. It serves the checked-in site and exercises mobile viewport, local QR and hash, and offline reload without contacting map providers or physical NFC tags.
 
 ## Privacy and limitations
 

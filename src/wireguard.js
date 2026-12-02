@@ -9,6 +9,15 @@ const cidr=v=>{const [addr,bits,...rest]=v.split('/');if(rest.length||!ip(addr)|
 const list=v=>{const parts=v.split(',').map(s=>s.trim());if(parts.some(x=>!x))throw Error('invalid');return parts};
 const endpoint=v=>{const m=v.match(/^(\[[a-f0-9:.]+\]|[a-z0-9.-]+):(\d+)$/i);if(!m)throw Error('invalid');const host=m[1];if(host.startsWith('[')?!ipv6(host.slice(1,-1)):!ipv4(host)&&(!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?$/i.test(host)||/^[\d.]+$/.test(host)))throw Error('invalid');const port=scalar(m[2]);if(!port)throw Error('invalid');return {host,port}};
 const awg=/^(?:jc|jmin|jmax|s[1-4]|h[1-4]|i[1-5])$/;
+// Validate the common numeric syntax without assuming a specific client/kernel version.
+function validateAwg(i){
+ for(const name of ['jc','jmin','jmax','s1','s2','s3','s4'])if(Object.hasOwn(i,name))scalar(i[name],4294967295);
+ if(i.jmin!==undefined&&i.jmax!==undefined&&Number(i.jmin)>Number(i.jmax))throw Error('invalid');
+ const ranges=[];for(const name of ['h1','h2','h3','h4'])if(Object.hasOwn(i,name)){
+  const a=i[name].split('-');if(a.length>2)throw Error('invalid');const lo=scalar(a[0],4294967295),hi=a.length===2?scalar(a[1],4294967295):lo;
+  if(lo>hi||ranges.some(([a,b])=>lo<=b&&hi>=a))throw Error('invalid');ranges.push([lo,hi]);
+ }
+}
 const hooks=new Set(['preup','postup','predown','postdown']);
 const interfaceFields=new Set(['privatekey','address','dns','listenport','mtu','table','fwmark','saveconfig',...hooks]);
 const peerFields=new Set(['publickey','presharedkey','allowedips','endpoint','persistentkeepalive']);
@@ -32,6 +41,7 @@ export function inspectWireGuard(input){
   else current[name]=v;
  }
  if(!current||!iface.privatekey||peers.some(p=>!p.publickey))throw Error('invalid');
+ if(amnezia)validateAwg(iface);
  return {protocol:amnezia?'AmneziaWG':'WireGuard',format:'conf',interface:iface,peers,unknownCount,hookCount};
 }
 export function redactWireGuard(data){

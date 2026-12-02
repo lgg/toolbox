@@ -19,12 +19,23 @@ function inspectHysteria(raw,scheme){
  if(realm){const name=decodeURIComponent(u.pathname.slice(1)),password=q.get('auth')||'';if(!credential||!name||name.includes('/')||/[\u0000-\u001f\u007f]/.test(name+password)||q.getAll('auth').length>1||q.getAll('lport').length>1)throw Error('invalid');return {...metadata,port:ranges[0].from,rendezvousScheme:http?'http':'https',realmName:name,rendezvousToken:credential,credential:password,stun:q.getAll('stun'),localPort:q.has('lport')?portOf(q.get('lport')):undefined};}
  if(!['','/'].includes(u.pathname))throw Error('invalid');return {...metadata,credential,...(ranges.length===1&&ranges[0].from===ranges[0].to?{port:ranges[0].from}:{portRanges:ranges})};
 }
+// TUIC v5 client share URI (UUID:password), not a universal protocol URI standard.
+function inspectTuic(raw){
+ const u=new URL(raw),q=u.searchParams,uuid=decodeURIComponent(u.username),password=decodeURIComponent(u.password);
+ if(!['','/'].includes(u.pathname)||!/^\w{8}-\w{4}-\w{4}-\w{4}-\w{12}$/.test(uuid)||!/^[a-f0-9-]+$/i.test(uuid)||!password||/[\u0000-\u001f\u007f]/.test(password))throw Error('invalid');
+ const one=(name,allowed)=>{const a=q.getAll(name);if(a.length>1||a.length&& !allowed.includes(a[0]))throw Error('invalid');return a[0]};
+ const a=one('allow_insecure',['0','1','true','false']),b=one('insecure',['0','1','true','false']);
+ const truth=v=>v==='1'||v==='true';if(a!==undefined&&b!==undefined&&truth(a)!==truth(b))throw Error('invalid');
+ return {protocol:'TUIC v5',host:hostOf(u.hostname),port:portOf(u.port),credential:uuid+':'+password,transport:'quic',security:'tls',sni:q.get('sni')||'',label:decodeURIComponent(u.hash.slice(1)),congestionControl:one('congestion_control',['bbr','cubic','new_reno']),udpRelayMode:one('udp_relay_mode',['native','quic']),insecure:truth(a??b),parameters:Object.fromEntries(q)};
+}
 export function inspectVpn(input){
+ if(typeof input!=='string'||input.length>256*1024)throw Error('invalid');
  if(/^\s*(?:#.*\r?\n\s*)*\[interface\]/i.test(input))return inspectWireGuard(input);
- const raw=input.trim();if(/[\s\u0000-\u001f\u007f]/.test(raw))throw new Error('invalid');const scheme=raw.match(/^([a-z0-9+]+):\/\//i)?.[1]?.toLowerCase();if(!['vless','vmess','ss','trojan','hy2','hysteria2','hysteria2+realm','hysteria2+realm+http'].includes(scheme))throw new Error('unsupported');
+ const raw=input.trim();if(/[\s\u0000-\u001f\u007f]/.test(raw))throw new Error('invalid');const scheme=raw.match(/^([a-z0-9+]+):\/\//i)?.[1]?.toLowerCase();if(!['vless','vmess','ss','trojan','hy2','hysteria2','hysteria2+realm','hysteria2+realm+http','tuic','tuic5'].includes(scheme))throw new Error('unsupported');
  if(['hy2','hysteria2','hysteria2+realm','hysteria2+realm+http'].includes(scheme))return inspectHysteria(raw,scheme);
+ if(scheme==='tuic'||scheme==='tuic5')return inspectTuic(raw);
  if(scheme==='vmess'){
-  const d=JSON.parse(decode64(raw.slice(raw.indexOf('://')+3)));if(!d||typeof d.id!=='string'||!d.id.trim()||typeof d.add!=='string'||['net','tls','sni','path','ps','scy'].some(k=>d[k]!=null&&typeof d[k]!=='string')||d.aid!=null&&(!/^\d+$/.test(String(d.aid))||Number(d.aid)>65535))throw new Error('invalid');return {protocol:'VMess',host:hostOf(d.add),port:portOf(d.port),transport:d.net||'tcp',security:d.tls||'none',sni:d.sni||'',path:d.path||'',credential:String(d.id),label:d.ps||'',cipher:d.scy||'auto',alterId:d.aid??0};
+  const d=JSON.parse(decode64(raw.slice(raw.indexOf('://')+3)));if(!d||typeof d.id!=='string'||!d.id.trim()||/[\u0000-\u001f\u007f]/.test(d.id)||typeof d.add!=='string'||['net','tls','sni','path','ps','scy'].some(k=>d[k]!=null&&typeof d[k]!=='string')||d.aid!=null&&(!/^\d+$/.test(String(d.aid))||Number(d.aid)>65535))throw new Error('invalid');return {protocol:'VMess',host:hostOf(d.add),port:portOf(d.port),transport:d.net||'tcp',security:d.tls||'none',sni:d.sni||'',path:d.path||'',credential:String(d.id),label:d.ps||'',cipher:d.scy||'auto',alterId:d.aid??0};
  }
  let url=new URL(raw);let credential=decodeURIComponent(url.username),cipher='';
  if(scheme==='ss'){

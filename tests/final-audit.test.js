@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectVpn,redactVpn} from '../src/vpn.js';
+import {parseNavigation,navigationLinks} from '../src/navigation.js';
+import {makeRecord,describeRecord,fromWebRecord,encodeNdef,decodeNdef} from '../src/ndef.js';
+import {calculateDisplay,resolutionFromPhysical} from '../src/display.js';
+import {compareHash} from '../src/hash-core.js';
+const uuid='00000000-0000-4000-8000-000000000001';
+for(const scheme of ['tuic','tuic5'])test('TUIC v5 '+scheme+' credentials and options',()=>{const r=inspectVpn(`${scheme}://${uuid}:test%3Asecret@example.com:443?congestion_control=bbr&udp_relay_mode=native&allow_insecure=1&sni=private.example&alpn=h3#private-label`);assert.equal(r.protocol,'TUIC v5');assert.equal(r.credential,uuid+':test:secret');assert.equal(r.congestionControl,'bbr');assert.equal(r.udpRelayMode,'native');assert.equal(r.insecure,true);const s=JSON.stringify(redactVpn(r));for(const value of [uuid,'secret','private.example','private-label'])assert.ok(!s.includes(value))});
+for(const suffix of ['?insecure=1&allow_insecure=0','?insecure=x','?insecure=1&insecure=1','?congestion_control=secret','?udp_relay_mode=other','/extra'])test('TUIC rejects '+suffix,()=>assert.throws(()=>inspectVpn(`tuic://${uuid}:pw@example.com:443${suffix}`)));
+for(const uri of ['tuic://bad:pw@example.com:443',`tuic://${uuid}@example.com:443`,`tuic://${uuid}:pw@example.com`,`tuic://${uuid}:%00@example.com:443`])test('TUIC invalid authority '+uri,()=>assert.throws(()=>inspectVpn(uri)));
+const conf='[Interface]\nPrivateKey = '+Buffer.alloc(32,7).toString('base64')+'\n';
+for(const ext of ['Jc = -1','Jmin = 15\nJmax = 14','S4 = x','H1 = 15-12','H1 = 10-20\nH2 = 20-30','H1 = 4294967296'])test('AWG invalid '+ext,()=>assert.throws(()=>inspectVpn(conf+ext)));
+test('AWG accepts non-overlapping ranges and zero padding',()=>assert.equal(inspectVpn(conf+'S1 = 0\nJc = 0\nH1 = 10-20\nH2 = 21').protocol,'AmneziaWG'));
+test('VPN input is bounded and VMess rejects control characters in credentials',()=>{assert.throws(()=>inspectVpn('vless://'+ 'x'.repeat(256*1024)));const b=Buffer.from(JSON.stringify({id:'bad\0id',add:'example.com',port:443})).toString('base64url');assert.throws(()=>inspectVpn('vmess://'+b))});
+for(const url of ['https://www.google.com/maps/dir/?destination=A&destination=B','https://yandex.ru/maps/?rtext=55,37','https://yandex.ru/maps/?rtext=55,37~~56,38','https://maps.apple.com/?daddr=A&daddr=B','https://osmand.net/map/?pin=55,37&pin=56,38'])test('ambiguous maps link is opaque '+url,()=>assert.equal(parseNavigation(url).kind,'opaque'));
+test('multiple shared links are rejected instead of guessing',()=>assert.throws(()=>parseNavigation('https://maps.apple.com/?q=A https://maps.apple.com/?q=B')));
+test('navigation bounds and delimiter validation',()=>{assert.throws(()=>navigationLinks({destination:'x'.repeat(8193)}));assert.throws(()=>navigationLinks({destination:'B',kind:'route',waypoints:Array(21).fill('X')}));assert.throws(()=>navigationLinks({destination:'B',kind:'route',waypoints:['A|C']}))});
+test('NDEF empty text and custom MIME payload are valid',()=>{const r=fromWebRecord({recordType:'text',lang:'en',encoding:'utf-8',data:new DataView(new ArrayBuffer(0))});assert.equal(describeRecord(decodeNdef(encodeNdef([r]))[0]).value.text,'');assert.equal(makeRecord('custom','',{mime:'application/octet-stream'}).payload.length,0)});
+test('WSC authentication does not accept inherited keys',()=>assert.throws(()=>makeRecord('wifi','SSID',{auth:'constructor',password:'12345678'})));
+test('vCard MIME interpretation requires MIME TNF',()=>{const r={tnf:4,type:new TextEncoder().encode('text/vcard'),payload:Uint8Array.of(255)};assert.equal(describeRecord(r).value,'ff')});
+for(const unit of ['constructor','__proto__','bad'])test('invalid units '+unit,()=>{assert.throws(()=>calculateDisplay({width:1920,height:1080,diagonal:24,unit}));assert.throws(()=>resolutionFromPhysical({width:10,height:20,ppi:100,unit}))});
+test('hash comparison requires a valid reference digest',()=>{for(const actual of ['ab','z'.repeat(64),null])assert.throws(()=>compareHash('',actual));assert.equal(compareHash('AB'.repeat(32),'ab'.repeat(32)),true)});
+
+import {errorMessage,navigationMessage} from '../src/messages.js';
+for(const lang of ['en','ru'])test('safe localized errors '+lang,()=>{for(const key of ['invalid','invalidCoordinates','invalidChecksum','unsupported','cancelled','NotAllowedError','NotSupportedError','NetworkError','AbortError','InvalidStateError','SecurityError']){const msg=errorMessage(new Error(key),lang);assert.ok(msg);assert.notEqual(msg,errorMessage(Error('unknown'),lang))}assert.ok(!errorMessage(new Error('secret-password'),lang).includes('secret-password'));assert.equal(errorMessage({name:'constructor',message:'secret'},lang),errorMessage(Error('unknown'),lang));for(const code of ['confirmRoute','confirmPin','confirmText','viewport','expand'])assert.ok(navigationMessage(code,lang))});

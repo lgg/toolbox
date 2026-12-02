@@ -1,0 +1,43 @@
+# Toolbox
+
+> Local-first browser utilities · EN / RU · No accounts, uploads or analytics
+
+**Status: development.** Planned live URL: <https://lgg.github.io/toolbox/>. The project is source-available for non-commercial use; see [LICENSE](LICENSE).
+
+| Tool | Purpose |
+|---|---|
+| Navigation links | Convert places and routes between Google Maps, Yandex Maps, Yandex Navigator, 2GIS, Apple Maps, Waze and OSM, with manual confirmation. |
+| VPN / Proxy inspector | Parse VLESS, VMess JSON, Shadowsocks and Trojan; show redacted details and explicitly export credentials/QR. |
+| NFC NDEF | Construct URI, text, Wi-Fi WSC, vCard and MIME records; decode hex and export binary; optional physical Web NFC. |
+| Display PPI / DPI | Physical density and dimensions, aspect ratio, logical resolution, Android dp, presets. |
+| File checksums | SHA-256/SHA-512 in a dedicated worker with chunking, cancellation and comparison. |
+| External tools | [Days of Your Life](https://lgg.github.io/days-of-your-life/) ([source](https://github.com/lgg/days-of-your-life)); [Plain Text to Bookmarks](https://lgg.github.io/plain-text-to-bookmarks/docs/) ([source](https://github.com/lgg/plain-text-to-bookmarks)). |
+
+## Run locally
+
+Requires Node.js 22+ and npm. No server-side processing. Install dependencies from npm during development; the resulting browser build contains local bundles only.
+
+```sh
+npm install
+npm test
+npm run build
+node --test tests/dependencies.integration.mjs
+npm run dev
+```
+
+Open <http://127.0.0.1:4173/toolbox/>. Deploy `dist/` to a static HTTPS host. For GitHub Pages select GitHub Actions as the publishing source and explicitly dispatch **Manual test and publish** with `publish=true`. Pushes and PRs do not trigger this workflow. No automatic CI is configured. A package lock must be generated and reviewed when dependency access becomes available.
+
+## Privacy and limitations
+
+- Inputs remain in browser memory; clipboard, exports, QR and map navigation are explicit actions. Language/theme preferences alone are stored under `toolbox:`. Project paths on a shared origin are not security boundaries. Do not treat the browser as a credential vault.
+- Offline shell is cached using a scoped service worker with a content-derived version. Only allowlisted app files are cached. An initial successful network load is required. Language changes rebuild the active tool and may clear inputs.
+- Maps: opaque short links and provider IDs are not resolved automatically; open the original and paste expanded coordinates/address. No geocoder, CORS proxy or hidden network request. Native navigation restrictions and provider behavior need device verification. QR/bookmark links disclose destination when opened. HERE/OsmAnd and Android intent/share target remain follow-up evaluations.
+- VPN: synthetic fixture coverage only; VMess JSON format, Shadowsocks SIP002/legacy variants, VLESS and Trojan. WireGuard, AmneziaWG, Hysteria2 and TUIC not supported yet. This tool is not a VPN client or reachability checker.
+- NFC: Web NFC requires supported Chrome Android, secure context, permission and compatible tags. NDEF records only, no access-control cloning, no read-only operations. Chunked NDEF records are rejected; Wi-Fi WSC compatibility varies by reader. Binary/hex output is not a physical tag; QR encodes the hex text. APK signing is not part of this tool.
+- Display calculations use square pixels and positive dimensions; scale and Android logical DPI are independent from physical PPI. Calculated values are rounded for display.
+- Hash: cryptographic digest comparison does not authenticate publisher identity. SHA-1/MD5 omitted deliberately. APK/APKS signing-certificate mode is not included.
+- External tools retain independent repositories. Canonical external links must be checked before release.
+
+## Contributing
+
+Keep business logic in testable ES modules in `src/`, UI labels bilingual, data local by default, dependencies pinned and no CI trigger added without agreement. Add regression tests for new formats. See [verification matrix](docs/verification.md) for known gaps. Third-party dependencies retain their original licenses.

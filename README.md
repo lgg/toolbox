@@ -6,10 +6,10 @@
 
 | Tool | Purpose |
 |---|---|
-| Navigation links | Convert places and routes between Google Maps, Yandex Maps, Yandex Navigator, 2GIS, Apple Maps, Waze and OSM, with manual confirmation. |
+| Navigation links | Convert places and routes between Google Maps, Yandex Maps, Yandex Navigator, 2GIS, Apple Maps, Waze and OSM, with manual confirmation and bookmarkable Toolbox route shortcuts. |
 | VPN / Proxy inspector | Parse VLESS, VMess JSON, Shadowsocks and Trojan; show redacted details and explicitly export credentials/QR. |
-| NFC NDEF | Construct URI, text, Wi-Fi WSC, vCard and MIME records; decode hex and export binary; optional physical Web NFC. |
-| Display PPI / DPI | Physical density and dimensions, aspect ratio, logical resolution, Android dp, presets. |
+| NFC NDEF | Construct URI, text, Wi-Fi WSC, vCard and MIME records; import binary or hex and export binary; optional physical Web NFC. |
+| Display PPI / DPI | Physical density and dimensions, aspect ratio, logical resolution, Android dp, platform and virtual-display DPI presets. |
 | File checksums | SHA-256/SHA-512 in a dedicated worker with chunking, cancellation and comparison. |
 | External tools | [Days of Your Life](https://lgg.github.io/days-of-your-life/) ([source](https://github.com/lgg/days-of-your-life)); [Plain Text to Bookmarks](https://lgg.github.io/plain-text-to-bookmarks/) ([source](https://github.com/lgg/plain-text-to-bookmarks)). |
 
@@ -32,7 +32,7 @@ Open <http://127.0.0.1:4173/toolbox/>. Deploy `dist/` to a static HTTPS host. Fo
 
 - Inputs remain in browser memory; clipboard, exports, QR and map navigation are explicit actions. Language/theme preferences alone are stored under `toolbox:`. Project paths on a shared origin are not security boundaries. Do not treat the browser as a credential vault.
 - Offline shell is cached using a scoped service worker with a content-derived version. Only allowlisted app files are cached. An initial successful network load is required. Language changes rebuild the active tool and may clear inputs.
-- Maps: opaque short links and provider IDs are not resolved automatically; open the original and paste expanded coordinates/address. No geocoder, CORS proxy or hidden network request. Native navigation restrictions and provider behavior need device verification. Yandex route generation requires confirmed coordinates; modern Apple Maps URLs support repeated waypoints (iOS 18.4+, macOS 15.4+), with a separate legacy link for single-stop routes. QR/bookmark links disclose destination when opened. HERE/OsmAnd and Android intent/share target remain follow-up evaluations.
+- Maps: opaque short links and provider IDs are not resolved automatically; open the original and paste expanded coordinates/address. No geocoder, CORS proxy or hidden network request. Native navigation restrictions and provider behavior need device verification. Yandex route generation requires confirmed coordinates; modern Apple Maps URLs support repeated waypoints (iOS 18.4+, macOS 15.4+), with a separate legacy link for single-stop routes. Toolbox shortcut links contain the route and optional label in the URL fragment (not sent in HTTP requests); they may remain in browser history or clipboard, and never navigate automatically. QR/bookmark links disclose destination when opened. HERE/OsmAnd and Android intent/share target remain follow-up evaluations.
 - VPN: synthetic fixture coverage only; VMess JSON format, Shadowsocks SIP002/legacy variants, VLESS and Trojan. WireGuard, AmneziaWG, Hysteria2 and TUIC not supported yet. This tool is not a VPN client or reachability checker.
 - NFC: Web NFC requires supported Chrome Android, secure context, permission and compatible tags. NDEF records only, no access-control cloning, no read-only operations. Chunked NDEF records are rejected; Wi-Fi WSC compatibility varies by reader. WSC summaries show SSID, authentication and encryption without displaying the key; raw binary/hex/QR still contain the original network credentials. Binary/hex output is not a physical tag; QR encodes the hex text. APK signing is not part of this tool.
 - Display calculations use square pixels and positive dimensions; scale and Android logical DPI are independent from physical PPI. Calculated values are rounded for display.

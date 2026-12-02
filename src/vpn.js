@@ -2,9 +2,9 @@ const decode64=s=>{const t=s.replace(/-/g,'+').replace(/_/g,'/');if(!/^[A-Za-z0-
 const portOf=p=>{const n=Number(p);if(!/^\d+$/.test(String(p))||!Number.isInteger(n)||n<1||n>65535)throw new Error('invalid');return n};
 const hostOf=h=>{if(typeof h!=='string'||!h||/[\s/@?#]/.test(h))throw new Error('invalid');return h};
 export function inspectVpn(input){
- const raw=input.trim();const scheme=raw.match(/^([a-z0-9]+):\/\//i)?.[1]?.toLowerCase();if(!['vless','vmess','ss','trojan'].includes(scheme))throw new Error('unsupported');
+ const raw=input.trim();if(/[\s\u0000-\u001f\u007f]/.test(raw))throw new Error('invalid');const scheme=raw.match(/^([a-z0-9]+):\/\//i)?.[1]?.toLowerCase();if(!['vless','vmess','ss','trojan'].includes(scheme))throw new Error('unsupported');
  if(scheme==='vmess'){
-  const d=JSON.parse(decode64(raw.slice(raw.indexOf('://')+3)));if(!d.id||!d.add)throw new Error('invalid');return {protocol:'VMess',host:hostOf(d.add),port:portOf(d.port),transport:d.net||'tcp',security:d.tls||'none',sni:d.sni||'',path:d.path||'',credential:String(d.id),label:d.ps||'',cipher:d.scy||'auto',alterId:d.aid??0};
+  const d=JSON.parse(decode64(raw.slice(raw.indexOf('://')+3)));if(!d||typeof d.id!=='string'||!d.id.trim()||typeof d.add!=='string'||['net','tls','sni','path','ps','scy'].some(k=>d[k]!=null&&typeof d[k]!=='string')||d.aid!=null&&(!/^\d+$/.test(String(d.aid))||Number(d.aid)>65535))throw new Error('invalid');return {protocol:'VMess',host:hostOf(d.add),port:portOf(d.port),transport:d.net||'tcp',security:d.tls||'none',sni:d.sni||'',path:d.path||'',credential:String(d.id),label:d.ps||'',cipher:d.scy||'auto',alterId:d.aid??0};
  }
  let url=new URL(raw);let credential=decodeURIComponent(url.username),cipher='';
  if(scheme==='ss'){

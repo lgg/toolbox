@@ -30,3 +30,16 @@ export function navigationLinks({destination,origin='',waypoints=[],kind='search
  if(!r)result.osm=dc?`https://www.openstreetmap.org/?mlat=${dc.lat}&mlon=${dc.lon}#map=16/${dc.lat}/${dc.lon}`:`https://www.openstreetmap.org/search?query=${e(d)}`;
  if(result.google.length>2048||waypoints.length>3)delete result.google;return result;
 }
+
+// A fragment stays out of the HTTP request. Creating/sharing it is always explicit.
+const shortcutFields=['kind','destination','origin','waypoints','label'];
+function shortcutData(input){
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!shortcutFields.includes(k)))throw new Error('invalid');
+ const {kind,destination,origin='',waypoints=[],label=''}=input;
+ if(!['search','pin','route'].includes(kind)||typeof destination!=='string'||typeof origin!=='string'||typeof label!=='string'||!Array.isArray(waypoints)||waypoints.length>20||waypoints.some(w=>typeof w!=='string'))throw new Error('invalid');
+ if([destination,origin,...waypoints].some(v=>v.length>1024)||label.length>160)throw new Error('invalid');
+ const data={kind,destination:destination.trim(),origin:origin.trim(),waypoints:waypoints.map(w=>w.trim()),label:label.trim()};
+ navigationLinks(data);return data;
+}
+export function encodeNavigationShortcut(input){const fragment='#nav='+encodeURIComponent(JSON.stringify({v:1,...shortcutData(input)}));if(fragment.length>8192)throw new Error('invalid');return fragment}
+export function decodeNavigationShortcut(fragment){if(typeof fragment!=='string'||!fragment.startsWith('#nav=')||fragment.length>8192)throw new Error('invalid');const {v,...data}=JSON.parse(decodeURIComponent(fragment.slice(5)));if(v!==1)throw new Error('unsupported');return shortcutData(data)}

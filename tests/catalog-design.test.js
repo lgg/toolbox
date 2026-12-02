@@ -26,3 +26,11 @@ test('card actions are centered and dark primary buttons retain readable contras
  assert.ok(bg<.1&&hover<.15,'dark controls must not use a bright fill');
  assert.ok(contrast(bg,fg)>=4.5&&contrast(hover,fg)>=4.5);
 });
+
+test('catalog content is centered at every viewport and theme',async()=>{
+ const css=await readFile(new URL('../assets/style.css',import.meta.url),'utf8');
+ assert.match(css,/\.catalog-card\{[^}]*align-items:center;[^}]*text-align:center/);
+ assert.match(css,/\.card-heading\{[^}]*justify-content:center/);
+ assert.match(css,/\.catalog-card \.card-description\{[^}]*text-align:center/);
+ assert.match(css,/\.card-links\{[^}]*width:100%;[^}]*justify-content:center/);
+});

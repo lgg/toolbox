@@ -63,3 +63,7 @@ The repository workflow still has only `workflow_dispatch` and has no publishing
 ## Catalog design refresh
 
 Card layout follows the Android Power User Toolkit reference: local distinct SVG icons, primary open and secondary GitHub link buttons, fixed two-column tracks above 540px, and a single capped 380px track on narrower screens. Singleton/filtered entries retain the same width as siblings. All five checked-in tool pages include a direct, localized catalog return link in the header; the homepage hides it. The new catalog module is included in the offline shell. Six new local design tests passed (263 checks with the previous local core suite); the expanded real-browser viewport and navigation checks still need execution. No manual validation workflow was requested.
+
+## Local feature expansion
+
+MD5 added with a pinned MIT library and legacy warning. Current-screen inspection and permission-based multi-display selection use browser-reported geometry only; estimated pixel dimensions are distinct from physical PPI and OS scaling. Source/target provider selectors preserve local-only navigation parsing and fail safely for opaque or unsupported formats. Real browser permission, monitor switching, MD5 worker and provider UI behavior remain acceptance tests; no project CI dispatched.

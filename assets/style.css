@@ -26,3 +26,6 @@ body[data-page=home] #catalog-back{display:none}
 @media(max-width:540px){.catalog-grid{grid-template-columns:minmax(0,380px);justify-content:start}.header-brand{gap:8px}.brand{font-size:1.1rem}.catalog-back{padding:8px 10px}.catalog-card{padding:14px}.header-controls{gap:0}}
 @media(max-width:380px){header{column-gap:4px;row-gap:8px}.brand img{width:25px;height:25px}.header-controls button{width:40px}.catalog-back{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.catalog-back,.link-button{transition:none}}
+
+/* Compact support lists and local screen readout. */
+.format-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:5px 20px;margin:12px 0 18px;padding-left:22px;color:var(--muted);overflow-wrap:anywhere}.screen-panel{margin-bottom:16px}.screen-panel h2{margin-top:0}.screen-panel pre{margin:12px 0;line-height:1.6}

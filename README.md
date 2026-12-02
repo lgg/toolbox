@@ -67,3 +67,10 @@ For optional local Chromium smoke tests, install Python Playwright and its Chrom
 ## Contributing
 
 Keep business logic in testable ES modules in `src/`, UI labels bilingual, data local by default, dependencies pinned and no CI trigger added without agreement. Add regression tests for new formats. See [verification matrix](docs/verification.md) for the acceptance sequence and known gaps. Optional extensions are tracked separately in [#8](https://github.com/lgg/toolbox/issues/8) and [#9](https://github.com/lgg/toolbox/issues/9). Third-party dependencies retain their original licenses.
+
+## Additional local tool options
+
+- File checksums: SHA-256, SHA-512 and legacy MD5, all incremental and offline. MD5 is for compatibility only, not collision-resistant security checks.
+- Display: browser-reported current screen, CSS dimensions, DPR, estimated pixel resolution, available area and color depth. On supporting browsers, explicitly grant Window Management permission to choose connected displays. No physical diagonal, OS scaling, hardware PPI or Android logical DPI is inferred from DPR; enter them manually. Browser zoom and privacy settings can change reported values.
+- VPN inspector: the tool page lists VLESS, VMess, Shadowsocks, Trojan, Hysteria2, TUIC v5, WireGuard and AmneziaWG. Single configuration, no subscription fetching.
+- Navigation: the tool page lists supported providers and lets you select source (Auto/manual/provider) and target (all compatible apps/one app). Known URLs without a scheme can be normalized; opaque short links still need manual expansion or confirmed coordinates. No external API or redirect resolution.

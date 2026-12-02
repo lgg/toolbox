@@ -1,3 +1,4 @@
+import md5Impl from './md5.js';
 import sha256Impl from './sha256.js';
 import sha512Impl from './sha512.js';
 
@@ -10,3 +11,4 @@ function adapter(impl){
 }
 export const sha256=adapter(sha256Impl);
 export const sha512=adapter(sha512Impl);
+export const md5=adapter(md5Impl);

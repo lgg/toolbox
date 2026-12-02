@@ -2,6 +2,7 @@
 // browser exception text, URLs, file names or credentials into live regions.
 const errors={
  invalid:['Invalid input. Check the values and try again.','Неверные данные. Проверьте значения и повторите.'],
+ sourceMismatch:['The link belongs to a different source service. Select the matching provider or Auto.','Ссылка относится к другому сервису. Выберите соответствующий источник или автоопределение.'],
  invalidCoordinates:['Invalid coordinates. Use latitude −90…90 and longitude −180…180.','Неверные координаты. Широта от −90 до 90, долгота от −180 до 180.'],
  invalidChecksum:['Invalid checksum. Use the digest format for the selected algorithm.','Неверная контрольная сумма. Используйте формат выбранного алгоритма.'],
  unsupported:['Unsupported format or operation.','Неподдерживаемый формат или операция.'],

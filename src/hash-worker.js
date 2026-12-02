@@ -1,2 +1,2 @@
-import {sha256,sha512} from './vendor/sha2.js';import {hashChunks} from './hash-core.js';
-self.onmessage=async({data:{file,algorithm}})=>{try{const fn={ 'SHA-256':sha256,'SHA-512':sha512}[algorithm];if(!fn)throw new Error('unsupported');const hash=await hashChunks(file,()=>fn.create(),{progress:(done,total)=>postMessage({done,total})});postMessage({hash})}catch(e){postMessage({error:e.message})}};
+import {sha256,sha512,md5} from './vendor/sha2.js';import {hashChunks} from './hash-core.js';
+self.onmessage=async({data:{file,algorithm}})=>{try{const algorithms={ 'SHA-256':sha256,'SHA-512':sha512,MD5:md5};if(!Object.hasOwn(algorithms,algorithm))throw new Error('unsupported');const fn=algorithms[algorithm];const hash=await hashChunks(file,()=>fn.create(),{progress:(done,total)=>postMessage({done,total})});postMessage({hash})}catch(e){postMessage({error:e.message})}};

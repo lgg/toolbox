@@ -52,3 +52,46 @@ function shortcutData(input){
 }
 export function encodeNavigationShortcut(input){const fragment='#nav='+encodeURIComponent(JSON.stringify({v:1,...shortcutData(input)}));if(fragment.length>8192)throw new Error('invalid');return fragment}
 export function decodeNavigationShortcut(fragment){if(typeof fragment!=='string'||!fragment.startsWith('#nav=')||fragment.length>8192)throw new Error('invalid');const {v,...data}=JSON.parse(decodeURIComponent(fragment.slice(5)));if(v!==1)throw new Error('unsupported');return shortcutData(data)}
+
+// Source selection never assigns coordinates to an opaque short URL or trusts an
+// unrelated host just because the user chose a provider.
+export function detectNavigationProvider(input){
+ if(typeof input!=='string'||input.length>16384)return null;
+ const matchesInput=input.match(/(?:[a-z][a-z0-9+.-]*:\/\/|\bgeo:)[^\s<>]+/gi)||[];
+ if(matchesInput.length!==1)return null;
+ let u;try{u=new URL(matchesInput[0])}catch{return null}
+ if(u.username||u.password)return null;
+ if(u.protocol==='geo:')return 'geo';
+ if(u.protocol==='yandexnavi:')return 'navigator';
+ if(!['https:','http:'].includes(u.protocol))return null;
+ const h=u.hostname.toLowerCase();
+ if(h==='maps.app.goo.gl'||h==='goo.gl'||matches(h,'google.com')||matches(h,'google.ru'))return 'google';
+ if(matches(h,'yandex.ru')||matches(h,'yandex.com'))return 'yandex';
+ if(h==='maps.apple.com'||h==='maps.apple')return 'apple';
+ if(h==='go.2gis.com'||h==='2gis.onelink.me'||matches(h,'2gis.ru')||matches(h,'2gis.com'))return '2gis';
+ if(matches(h,'waze.com'))return 'waze';
+ if(matches(h,'openstreetmap.org'))return 'osm';
+ if(matches(h,'osmand.net'))return 'osmand';
+ if(h==='share.here.com')return 'here';
+ return null;
+}
+export function parseNavigationFrom(input,source='auto'){
+ if(!['auto','manual',...providers].includes(source)||typeof input!=='string'||input.length>16384)throw Error('invalid');
+ let raw=input.trim();
+ if(!raw)throw Error('invalid');
+ // Recognize a pasted provider hostname without scheme, but only on the same
+ // allowlist as full URLs. Do not treat an arbitrary hostname as an address.
+ if(/^[a-z0-9.-]+\.[a-z]{2,}(?:[/?#]|$)/i.test(raw)&&detectNavigationProvider('https://'+raw))raw='https://'+raw;
+ const detected=detectNavigationProvider(raw);
+ const canonical=source==='apple-legacy'?'apple':source==='navigator'&&detected==='yandex'?'yandex':source;
+ if(source==='manual'&&/(?:[a-z][a-z0-9+.-]*:\/\/|\bgeo:)/i.test(raw))throw Error('invalid');
+ if(detected&&source!=='auto'&&source!=='manual'&&detected!==canonical)throw Error('sourceMismatch');
+ const parsed=parseNavigation(raw);
+ return {parsed,detected,source:source==='auto'?(detected||(!parsed.original?'manual':null)):source};
+}
+export function selectNavigationLinks(input,target='all'){
+ if(target!=='all'&&!providers.includes(target))throw Error('invalid');
+ const links=navigationLinks(input);
+ if(target==='all')return links;
+ return Object.hasOwn(links,target)?{[target]:links[target]}:{};
+}

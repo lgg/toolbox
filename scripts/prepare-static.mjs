@@ -7,9 +7,9 @@ export const pages=['navigation','vpn','nfc','display','hash'];
 export const publicFiles=[
  'index.html','manifest.webmanifest','assets/style.css','assets/icon.svg',
  'assets/flag-ru.svg','assets/flag-en.svg','assets/icon-192.png','assets/icon-512.png',
- 'src/app.js','src/catalog-ui.js','src/messages.js','src/preferences.js','src/i18n.js','src/display.js',
+ 'src/app.js','src/catalog-ui.js','src/messages.js','src/preferences.js','src/i18n.js','src/display.js','src/screen-info.js',
  'src/navigation.js','src/vpn.js','src/wireguard.js','src/ndef.js','src/nfc-session.js',
- 'src/hash-core.js','src/hash-worker.js','src/vendor/sha256.js','src/vendor/sha512.js',
+ 'src/hash-core.js','src/hash-worker.js','src/vendor/sha256.js','src/vendor/sha512.js','src/vendor/md5.js',
  'src/vendor/sha2.js','src/vendor/qr.js','src/vendor/qrcode.mjs',
  ...pages.map(p=>p+'/index.html')
 ];

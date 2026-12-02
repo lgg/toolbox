@@ -2,7 +2,7 @@
 
 ## Local verification
 
-- `npm test`: 145 passing checks (2026-12-02), including logic, regression fixtures, mocked preference/service worker events, static route preparation and link-checker logic. Hash orchestration uses a Node crypto reference, not the browser hash dependency.
+- `npm test`: 179 passing checks (2026-12-02), including logic, regression fixtures, mocked preference/service worker and NFC session events, static route preparation and link-checker logic. Hash orchestration uses a Node crypto reference, not the browser hash dependency.
 - `node --check`: JavaScript syntax. `npm run prepare:static`: generates the six static pages, assets and manifest without bundling vendor dependencies.
 - `npm run build` and `node --test tests/dependencies.integration.mjs`: require dependency installation. Do not report these passed unless executed.
 - Browser, actual offline service worker, accessibility, mobile and physical NFC tests: pending. Chromium navigation was blocked by the execution environment; dependency installation failed due to unavailable npm DNS. Neither the full build nor live-link reachability is verified. No GitHub Actions runs were requested. The opt-in `scripts/browser-smoke.py` was syntax-checked, not executed with a full build.
@@ -11,11 +11,11 @@
 
 | Issue | Implemented in source | Pending before closure |
 |---|---|---|
-| #1 | Shell, category directory, themes, EN/RU controls, static pages build, PWA manifest/scoped cache, manual-only workflow, non-commercial license | Reference icon markup compared and matched; pending actual build, lockfile, execution of added browser smoke test, keyboard/mobile accessibility tests, translation parity, privacy-safe share target, deployment |
+| #1 | Shell, metadata-driven bilingual category directory/search, keyboard skip link, localized document metadata, themes, EN/RU controls, static pages build, PWA manifest/scoped cache, manual-only workflow, non-commercial license | Reference icon markup compared and matched; pending actual build, lockfile, execution of added browser smoke test, keyboard/mobile accessibility tests, translation parity, privacy-safe share target, deployment |
 | #2 | Local parser, provider link generation (including modern Apple waypoints and native Navigator round-trip), manual expansion and confirmation, QR/copy/share/export, fragment-based route shortcuts | Real device samples and redirects, provider matrix, official links review, package-specific Android intent and optional share target, geocoder evaluation, HERE (OsmAnd and geo: supported in source) |
 | #3 | Five URI families (including single-port Hysteria2), redaction, QR, copy, export | More format fixtures, security review, real bundled QR test, WireGuard/AmneziaWG/TUIC implementation, Hysteria2 hopping/realm formats |
-| #4 | NDEF URI/text/WSC/vCard/MIME, binary/hex import/export, multiple records, Web NFC permission/confirmation/cancel, supported Web NFC record import | Device capacity/permission tests, WSC field decoder implemented; reader interoperability, UI tests and tag compatibility pending |
-| #5 | PPI, units, aspect, scale, dp, inverse resolution and platform/virtual-display presets | browser accessibility and extreme-input tests |
+| #4 | NDEF URI/text/WSC/vCard/MIME, binary/hex import/export, multiple records, Web NFC permission/confirmation/cancel, supported Web NFC record import | Mocked capacity/permission/cancellation and confirmation tests pass; WSC field decoder implemented; physical reader interoperability, UI tests and tag compatibility pending |
+| #5 | PPI, unit conversion preserving physical size, aspect, scale, dp, independent inverse resolution units and platform/virtual-display presets | browser accessibility and extreme-input tests |
 | #6 | Chunking and cancellation worker, SHA-256/512 integration, checksum-file-line validation/export | Bundled hash implementation integration and actual worker/browser large-file tests; optional legacy and signing mode evaluation |
 | #7 | External cards, source links, README | Canonical URL verified against upstream README and source redirect; manual link-check script added; actual HTTP reachability pending |
 

@@ -1,3 +1,5 @@
+const factors={in:1,cm:2.54,mm:25.4};
+export function convertLength(value,from,to){const n=Number(value);if(!Object.hasOwn(factors,from)||!Object.hasOwn(factors,to)||!Number.isFinite(n)||n<=0)throw new Error('invalid');const result=n/factors[from]*factors[to];if(!Number.isFinite(result)||result<=0)throw new Error('invalid');return result}
 export function calculateDisplay({width,height,diagonal,unit='in',scale=100,dpi=160}) {
   const w=Number(width), h=Number(height), d=Number(diagonal), s=Number(scale), density=Number(dpi);
   const factor={in:1,cm:2.54,mm:25.4}[unit];

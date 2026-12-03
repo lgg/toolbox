@@ -27,7 +27,7 @@
   <a href="#self-hosting">Self-hosting</a>
 </p>
 
-A collection of practical utilities for navigation, networking, NFC, displays and file integrity. Open the website, choose a tool and get to work — no account, installation or backend required.
+A collection of practical utilities for navigation, networking, NFC, displays, file integrity, text, structured data and QR codes. Open the website, choose a tool and get to work — no account, installation or backend required.
 
 ## Tools
 
@@ -38,6 +38,12 @@ A collection of practical utilities for navigation, networking, NFC, displays an
 | [**NFC NDEF**](https://lgg.github.io/toolbox/nfc/) | Build and decode URL, text, Wi-Fi, vCard and custom MIME records. Import/export binary or hex data; read and write compatible tags with Web NFC. |
 | [**Display PPI / DPI**](https://lgg.github.io/toolbox/display/) | Calculate pixel density, physical dimensions, aspect ratio, logical resolution and Android dp. Inspect the current screen or choose a connected monitor where supported. |
 | [**File Checksums**](https://lgg.github.io/toolbox/hash/) | Calculate SHA-256, SHA-512 and MD5 locally, compare checksums and export results. Large files are processed in chunks. |
+
+| [**Encoder / Decoder**](https://lgg.github.io/toolbox/encoders/) | URL, Base64, HTML entities and text escape / unescape. |
+| [**JSON / YAML / Table**](https://lgg.github.io/toolbox/json/) | Format and validate JSON, convert JSON ↔ YAML and JSON ↔ typed CSV tables. |
+| [**Date Converter**](https://lgg.github.io/toolbox/date/) | Unix seconds/milliseconds, ISO 8601, UTC and local time. |
+| [**QR Code Generator & Reader**](https://lgg.github.io/toolbox/qr/) | Create QR images and decode local image files or camera frames. |
+| [**Base64 Image**](https://lgg.github.io/toolbox/base64-image/) | Encode and decode images; send the complete Base64 directly to the QR generator. |
 
 ### Supported map services
 

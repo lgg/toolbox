@@ -4,7 +4,7 @@
 
 ## Publish without a build
 
-The `master` branch is the actual deployable static website, not a source tree that needs bundling. All five tool pages, local QR and incremental SHA/MD5 libraries, manifest, and versioned service worker are checked in. No npm installation, Node.js, CDN, backend, or project CI is required to publish or use it.
+The `master` branch is the actual deployable static website, not a source tree that needs bundling. All ten tool pages, local QR and incremental SHA/MD5 libraries, manifest, and versioned service worker are checked in. No npm installation, Node.js, CDN, backend, or project CI is required to publish or use it.
 
 1. Open [Settings → Pages](https://github.com/lgg/toolbox/settings/pages).
 2. Set **Source** to **Deploy from a branch**.
@@ -13,7 +13,7 @@ The `master` branch is the actual deployable static website, not a source tree t
 
 GitHub itself may run a managed Pages deployment; the repository's manual validation workflow is separate. Do not select GitHub Actions as the Pages source, and do not publish `dist/` or create a separate deployment branch.
 
-For any other static host, serve the repository's root site files over HTTPS, keeping the relative directory structure. Only `index.html`, the five utility directories, `assets/`, `src/`, `manifest.webmanifest`, and `sw.js` are needed at runtime.
+For any other static host, serve the repository's root site files over HTTPS, keeping the relative directory structure. Only `index.html`, the ten utility directories, `assets/`, `src/`, `manifest.webmanifest`, and `sw.js` are needed at runtime.
 
 ## Run locally (no build)
 

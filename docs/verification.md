@@ -67,3 +67,7 @@ Card layout follows the Android Power User Toolkit reference: local distinct SVG
 ## Local feature expansion
 
 MD5 added with a pinned MIT library and legacy warning. Current-screen inspection and permission-based multi-display selection use browser-reported geometry only; estimated pixel dimensions are distinct from physical PPI and OS scaling. Source/target provider selectors preserve local-only navigation parsing and fail safely for opaque or unsupported formats. Real browser permission, monitor switching, MD5 worker and provider UI behavior remain acceptance tests; no project CI dispatched.
+
+## Additional browser utilities
+
+Added five grouped utility pages (ten requested operations), with local pinned YAML and QR decoder libraries, checked-in static routes and an in-memory Base64 Image → QR handoff. Core conversion and QR generation/decoding checks are recorded in the new regression suite. Browser permission, camera, file preview, offline and cross-tool handoff acceptance checks remain to be run. No project CI dispatched.

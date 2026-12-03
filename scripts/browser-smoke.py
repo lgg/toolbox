@@ -21,7 +21,7 @@ for file in ('sw.js', 'src/vendor/sha2.js', 'src/vendor/qr.js'):
 with TemporaryDirectory() as tmp:
     site = Path(tmp) / 'toolbox'
     site.mkdir()
-    for folder in ('assets', 'src', 'navigation', 'vpn', 'nfc', 'display', 'hash'):
+    for folder in ('assets', 'src', 'navigation', 'vpn', 'nfc', 'display', 'hash', 'encoders', 'json', 'date', 'qr', 'base64-image'):
         shutil.copytree(ROOT / folder, site / folder)
     for file in ('index.html', 'manifest.webmanifest', 'sw.js', '.nojekyll'):
         shutil.copy2(ROOT / file, site / file)
@@ -42,9 +42,9 @@ with TemporaryDirectory() as tmp:
             context.on('request', lambda request: unexpected.append(request.url) if not request.url.startswith((base, 'data:', 'blob:')) else None)
             page.goto(base)
             expect(page.locator('h1')).to_have_text('Your everyday toolbox')
-            expect(page.locator('.tool-card')).to_have_count(7)
-            expect(page.locator('.catalog-card .tool-icon svg')).to_have_count(7)
-            expect(page.locator('.catalog-card .link-button--primary')).to_have_count(7)
+            expect(page.locator('.tool-card')).to_have_count(12)
+            expect(page.locator('.catalog-card .tool-icon svg')).to_have_count(12)
+            expect(page.locator('.catalog-card .link-button--primary')).to_have_count(12)
             expect(page.locator('.catalog-card .link-button--secondary')).to_have_count(2)
             expect(page.locator('#catalog-back')).to_be_hidden()
             for width in (320, 390, 540, 541, 768, 1120):
@@ -57,13 +57,13 @@ with TemporaryDirectory() as tmp:
                 assert abs(page.locator('.catalog-card').bounding_box()['width'] - sizes[0]) <= 1
                 page.get_by_role('searchbox').fill('')
             page.set_viewport_size({'width': 390, 'height': 844})
-            for slug in ('navigation', 'vpn', 'nfc', 'display', 'hash'):
+            for slug in ('navigation', 'vpn', 'nfc', 'display', 'hash', 'encoders', 'json', 'date', 'qr', 'base64-image'):
                 page.goto(base + slug + '/')
                 expect(page.locator('#catalog-back')).to_be_visible()
                 expect(page.locator('.tool-heading .tool-icon')).to_be_visible()
                 page.locator('#catalog-back').click()
                 expect(page).to_have_url(base)
-                expect(page.locator('.catalog-card')).to_have_count(7)
+                expect(page.locator('.catalog-card')).to_have_count(12)
             page.get_by_role('searchbox').fill('NFC')
             expect(page.locator('.tool-card')).to_have_count(1)
             page.locator('#theme').click()
@@ -77,6 +77,32 @@ with TemporaryDirectory() as tmp:
             expect(page.locator('#catalog-back-label')).to_have_text('К каталогу')
             page.locator('#catalog-back').click()
             page.locator('#language').click()
+            page.goto(base + 'encoders/')
+            page.locator('#encoding').select_option('base64')
+            page.locator('#utility-input').fill('hello')
+            page.get_by_role('button', name='Encode', exact=True).click()
+            expect(page.locator('#output')).to_have_text('aGVsbG8=')
+            page.get_by_role('button', name='Use result as input').click()
+            page.get_by_role('button', name='Decode', exact=True).click()
+            expect(page.locator('#output')).to_have_text('hello')
+            page.goto(base + 'json/')
+            page.locator('#utility-input').fill('[{"a":1},{"a":2}]')
+            page.locator('#json-mode').select_option('json-table')
+            page.get_by_role('button', name='Convert', exact=True).click()
+            expect(page.locator('.data-table tbody tr')).to_have_count(2)
+            page.goto(base + 'date/')
+            page.locator('#utility-input').fill('0')
+            page.get_by_role('button', name='Convert', exact=True).click()
+            expect(page.locator('#output')).to_contain_text('1970-01-01T00:00:00.000Z')
+            page.goto(base + 'base64-image/')
+            tiny_png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uQAAAAASUVORK5CYII='
+            page.locator('#utility-input').fill(tiny_png)
+            page.get_by_role('button', name='Decode / preview').click()
+            expect(page.locator('.image-preview')).to_be_visible()
+            page.get_by_role('button', name='Open in QR generator').click()
+            expect(page).to_have_url(base + 'qr/')
+            expect(page.locator('#utility-input')).to_have_value(tiny_png)
+            expect(page.locator('.utility-qr')).to_be_visible()
             page.goto(base + 'display/')
             expect(page.locator('#output')).to_contain_text('91.788')
             page.locator('#w').fill('0')
